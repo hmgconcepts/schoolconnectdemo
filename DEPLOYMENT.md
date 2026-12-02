@@ -1,6 +1,6 @@
 # School Connect — Deployment Guide
 
-**Version 12.81 · 20 November 2026**
+**Version 12.86 · 8 November 2026**
 
 This guide takes a school from "nothing" to "a live, branded school platform with its own data" using **only free tools**. Follow it in order. Every step states exactly what to click or paste, what you should see when it worked, and what to do when it did not.
 
@@ -302,6 +302,116 @@ A single school of 1,000 learners fits comfortably inside the free tiers.
 - [ ] `sc_report_mark_audit()` clean
 - [ ] Backup taken
 - [ ] Two staff members shown the **Update now** bar and the *Feature Guide* page
+
+---
+
+## 15. V12.87 — the five reports, and where each one really came from
+
+**This round changes nothing in the database.** You may still paste
+`database/complete-schema.sql` once if you like (its closing row now reads
+`V12.87 ok`), but nothing depends on it: no new table, no new column, no new key,
+no new service, no new cost.
+
+### Step 1 — upload
+
+Upload the ZIP over the existing site the way you always do. Then **wait for the
+service worker to change**: the cache name is
+`sc-builder-v12.87-20261108-1`. If a device still looks old, close its tab and
+open it again — do not clear site data, nothing is lost.
+
+| Check | What you should see |
+|---|---|
+| Any page, however slow the network | never stuck on "Loading…" because one library is late |
+| `school-fees.html` | no paragraphs of source code anywhere on the page |
+
+### Step 2 — the class fee panel (report 1)
+
+*Fees → Class Fee Structure.* Class, Term and Session are filled on load and the
+current period is already chosen. Change the class and press **Show this class**.
+
+*Success:* two bills (returning / new learner) **and** every learner in that
+class listed with the bill that learner will receive.
+
+| If you see | It means | Do this |
+|---|---|---|
+| "not connected to a database" | keys missing in `assets/js/config.js` | §1 |
+| empty Class list | no classes in *Academics → Classes* | add one class, reload |
+| empty Term/Session | `academic_periods` empty | *Settings → Academic periods* |
+
+### Step 3 — the two domains (reports 3 and 4)
+
+*Academics → ⭐ Affective Domain.* The whole-class panel is at the top. Choose
+the class, then fill every learner on one screen, then **💾 Save all**.
+The toast tells you how many rows were **read back from the database**.
+Press **👁 Preview for the whole class**.
+
+*Success:* the preview lists every learner, an average and a band, and marks any
+cell that differs from what is stored. Repeat on 🏃 **Psychomotor Domain**.
+
+### Step 4 — transcripts, rubrics, flyer (report 2)
+
+| Page | Do this | Success looks like |
+|---|---|---|
+| Academic Transcripts | open a row → **🎓 Print transcript** | a letterheaded sheet with admission number and signatures |
+| Grading Rubrics | open a row → **📐 Print marking sheet** | criteria down, levels across |
+| Marketing flyer | change a heading, reload | the heading is still there; **Save this design** stores it |
+
+If a learner's email is linked to a portal account, the transcript is now
+addressed to that learner. If it is not, it stays with the office — the school is
+never told a document was delivered when it was not.
+
+### Step 5 — the bell (report 5)
+
+Post an announcement as staff; sign in as a learner; open the bell. The
+announcement appears, badged, with 📢 (or 📌 when pinned). After it is opened it
+stops appearing on that device. The poll never runs while the tab is hidden and
+never during a CBT sitting.
+
+### What this round did not change
+
+The schema is byte-for-byte the same size (999,951 of 1,000,000 bytes); no
+feature was removed; nothing needs a paid tier of Supabase, Vercel or Netlify.
+`RELEASE-v12.87.md` §6 lists the two trade-offs in plain words.
+
+---
+
+## 15a. V12.86 — two price lists, an honest repair, a paper nothing can take away
+
+**This round changes the database.** Do §2 (paste the whole `database/complete-schema.sql` once) and then
+upload the ZIP. Nothing else changes: no new key, no new hosting setting, no new paid service.
+
+### The four things to do after the paste, in this order
+
+1. **Wait for the confirmation row.** The last result of the script must read `V12.86 inserted`. If you see a
+   red error instead, stop and read `RELEASE-v12.86.md` §11 — the file is 999,951 bytes of a 1,000,000-byte
+   limit and a truncated paste is the usual cause.
+2. **Publish both prices for a class.** *Fees → Class Fee Structure → + Add new*: choose the class, the arm,
+   the term, then **Who this price is for = returning**, and enter the term bill. Save. Press **+ Add new**
+   again with **new** if your new intake pays a different class bill.
+3. **Add the new-learner fees.** *Fees → **New and returning learners*** → pick the class → add each item
+   (Admission, Uniform, Books, ID card …) with **Who pays it = New learners only**. The panel immediately
+   shows the returning bill and the new bill side by side. *This step is what ends the false "overpayment"
+   reports — do it before you repair anything.*
+4. **Repair, then check.** *Fees → Raise invoices for this term* → **🩹 Repair stored receipt totals** →
+   **🩺 Fee Doctor → 🔍 Check only** → read every row → **🩹 Fix everything fixable** → press it a second
+   time. The second press must report **zero** for every fixable row.
+
+### What you should see when each step worked
+
+| Step | Success looks like | If it does not |
+|---|---|---|
+| 1 | `V12.86 inserted` in the results grid | the paste was cut short — re-copy the whole file |
+| 2 | two rows for the same class/term, one badged *returning*, one *new* | the database was not updated (the old key allows one row only) |
+| 3 | *Returning learner bill: ₦28,100 · New learner bill: ₦38,100* | the extra was saved with the wrong class/term — delete and re-add |
+| 4 | the Fee Doctor banner says *Everything fixable is now zero* | leave the row open, send us the screenshot: it is a real finding, not a message to live with |
+
+### What changed for the people who use it
+
+* **New vs returning** is now a real billing distinction, not a note in a register.
+* **The affective domain remembers.** A tutor fills it once, saves, reopens, and sees the same numbers.
+* **A phone call cannot take a paper away** — the clock pauses, the minutes are handed back, and nothing is
+  ever submitted while the candidate is not in front of the screen.
+* **Every Fee Doctor finding has a button**, and pressing it twice cannot re-raise what it fixed.
 
 ---
 
