@@ -8,16 +8,16 @@
 <meta name="description" content="School Connect Demonstration College — Messaging. Comprehensive school management platform.">
 <meta name="keywords" content="School Connect Demonstration College, school management, SCD, HMG Concepts">
 <meta name="theme-color" content="#0506ae">
-<link rel="icon" type="image/png" href="assets/img/logo-512.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-512.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/img/logo-512.jpg">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <meta property="og:title" content="Messaging • School Connect Demonstration College">
 <meta property="og:description" content="School Connect Demonstration College — Comprehensive school management platform">
-<meta property="og:image" content="assets/img/logo-512.jpg">
+<meta property="og:image" content="assets/img/logo-512.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/css/style.css">
@@ -501,8 +501,15 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{display:none!importa
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
 <script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script src="assets/js/notifications.js"></script>
@@ -516,6 +523,9 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{display:none!importa
 <script src="assets/js/legibility.js"></script>
 <script src="assets/js/messages-center.js"></script>
 <script src="assets/js/crud.js"></script>
+<script src="assets/js/term-context.js"></script>
+<script src="assets/js/column-repair.js"></script>
+  <script src="assets/js/push-ledger.js"></script>
 <script src="assets/js/report-engine.js"></script>
 <script src="assets/js/analytics.js"></script>
 <script src="assets/js/app.js"></script>
@@ -535,7 +545,11 @@ const MSG={
   esc:s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),
   dedupe(rows){ const seen=new Set(); return (rows||[]).filter(x=>{ const key=String(x.recipient_id||x.id||x.full_name||x.email||x.phone||'').toLowerCase(); if(!key||seen.has(key))return false; seen.add(key); return true; }); },
   async loadRecipients(){
-    const aud=document.getElementById('msg-aud').value; let rows=[];
+    /* ROUND 91 (items 2 / 14) — the audience picker is inside a card the role pass can
+       remove, and reading `.value` off the missing element stopped the whole page. */
+    const audEl=document.getElementById('msg-aud');
+    if(!audEl) return;
+    const aud=audEl.value; let rows=[];
     try{
       if(aud==='parents'){
         const r=await sb.from('profiles').select('id,full_name,email,phone,role').eq('role','parent').limit(3000);
@@ -628,7 +642,9 @@ const MSG={
     this.log(ch);
   },
   logOnly(){this.log('in-app');},
-  async loadLog(){ const box=document.getElementById('msg-log'); try{const r=await sb.from('module_records').select('*').eq('module','inbox').order('created_at',{ascending:false}).limit(80); box.innerHTML=(r.data||[]).length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>From</th><th>To</th><th>Subject</th><th>Channel</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(x=>'<tr><td>'+esc((x.created_at||'').slice(0,10))+'</td><td>'+esc((x.data&&x.data.from)||'User')+'</td><td>'+esc((x.data&&x.data.to)||'User')+'</td><td>'+esc(x.title||'')+'</td><td>'+esc((x.data&&x.data.channel)||'in-app')+'</td><td>'+esc(x.status||'')+'</td></tr>').join('')+'</tbody></table></div>':'<p>No messages logged yet.</p>';}catch(e){box.innerHTML='<p>Could not load log.</p>';}}
+  async loadLog(){ /* ROUND 91 (items 2 / 14) — the log box is in an admin-only card; when
+       the role pass has removed it, the loader has nothing to draw and must not throw. */
+    const box=document.getElementById('msg-log'); if(!box) return; try{const r=await sb.from('module_records').select('*').eq('module','inbox').order('created_at',{ascending:false}).limit(80); box.innerHTML=(r.data||[]).length?'<div class="table-wrap"><table><thead><tr><th>Date</th><th>From</th><th>To</th><th>Subject</th><th>Channel</th><th>Status</th></tr></thead><tbody>'+(r.data||[]).map(x=>'<tr><td>'+esc((x.created_at||'').slice(0,10))+'</td><td>'+esc((x.data&&x.data.from)||'User')+'</td><td>'+esc((x.data&&x.data.to)||'User')+'</td><td>'+esc(x.title||'')+'</td><td>'+esc((x.data&&x.data.channel)||'in-app')+'</td><td>'+esc(x.status||'')+'</td></tr>').join('')+'</tbody></table></div>':'<p>No messages logged yet.</p>';}catch(e){box.innerHTML='<p>Could not load log.</p>';}}
 }; document.addEventListener('DOMContentLoaded',()=>MSG.init()); MSG.init();
 
 /* V12.62: inline handlers resolve through window — expose the controller. */

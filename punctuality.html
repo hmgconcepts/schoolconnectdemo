@@ -541,8 +541,15 @@
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
 <script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script src="assets/js/notifications.js"></script>
@@ -550,6 +557,9 @@
 <script src="assets/js/pwa-install.js"></script>
 <script src="assets/js/super.js"></script>
 <script src="assets/js/enterprise.js"></script>
+<script src="assets/js/term-context.js"></script>
+<script src="assets/js/column-repair.js"></script>
+  <script src="assets/js/push-ledger.js"></script>
 <script src="assets/js/report-engine.js"></script>
 <script src="assets/js/theme-manager.js"></script>
 <script src="assets/js/legibility.js"></script>
@@ -683,7 +693,7 @@ var Punct = {
        reads assessment_columns itself so the modal can never lie again. */
     if (!cols.length && window.sb) {
       try {
-        const cr = await sb.from('assessment_columns').select('id,name,max_mark').order('position').limit(500);
+        const cr = await sb.from('assessment_columns').select('id,name,max_mark').order('id',{ascending:true}).limit(200000);
         const seen = new Set();
         (cr.data || []).forEach(c => { const k = String(c.name||'').trim().toLowerCase(); if (!k || seen.has(k)) return; seen.add(k); cols.push({ id: c.id, name: c.name, max_mark: c.max_mark }); });
         if (!terms.length) { const lr = await sb.from('lookups').select('kind,value').in('kind',['term','session']).order('position'); (lr.data||[]).forEach(l=>{ if(l.kind==='term'&&!terms.includes(l.value))terms.push(l.value); if(l.kind==='session'&&!sessions.includes(l.value))sessions.push(l.value); }); }

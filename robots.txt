@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
-Disallow: /database/
-Disallow: /samples/
+Disallow: /builder.html
 
-Sitemap: https://REPLACE-WITH-YOUR-DEMO-DOMAIN.example.com/sitemap.xml
+Sitemap: https://schoolconnectportal.vercel.app/sitemap.xml
+
+# Optimized for SEO lead-generation.
+# Each generated school site ships its own robots.txt + sitemap.xml,
+# pointing back to HMG Concepts for discovery.
