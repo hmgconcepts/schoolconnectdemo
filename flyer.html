@@ -8,16 +8,16 @@
 <meta name="description" content="School Connect Demonstration College — Marketing Flyer. Comprehensive school management platform.">
 <meta name="keywords" content="School Connect Demonstration College, school management, SCD, HMG Concepts">
 <meta name="theme-color" content="#0506ae">
-<link rel="icon" type="image/png" href="assets/img/logo-512.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-512.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/img/logo-512.jpg">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <meta property="og:title" content="Marketing Flyer • School Connect Demonstration College">
 <meta property="og:description" content="School Connect Demonstration College — Comprehensive school management platform">
-<meta property="og:image" content="assets/img/logo-512.jpg">
+<meta property="og:image" content="assets/img/logo-512.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/css/style.css">
@@ -524,7 +524,10 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
         </div>
         <h3 style="margin-top:14px">✏️ Content</h3>
         <div class="grid grid-2">
-          <div class="form-group"><label>Title</label><input class="form-input" id="fl-title" value="School Connect Demonstration College" oninput="FLUI.render()"></div>
+          <div class="form-group"><label>Title</label><input class="form-input" id="fl-title" value="" placeholder="Your school\u2019s name" oninput="FLUI.render()"><!-- ROUND 103 AUDIT — this field shipped the DEMO school’s name as its value, so a real
+     school’s marketing flyer was titled “School Connect Demonstration College” unless somebody
+     noticed and typed over it. Left empty, the designer fills it from the school’s own
+     name (Super.flyer.defaults), which is the only correct default. --></div>
           <div class="form-group"><label>Tagline</label><input class="form-input" id="fl-tag" value="A fully simulated school — explore every feature" oninput="FLUI.render()"></div>
           <div class="form-group"><label>Headline</label><input class="form-input" id="fl-head" value="ADMISSION IN PROGRESS" oninput="FLUI.render()"></div>
           <div class="form-group"><label>Call to action</label><input class="form-input" id="fl-cta" value="Apply today — limited spaces!" oninput="FLUI.render()"></div>
@@ -550,8 +553,15 @@ Installable app + instant notifications</textarea></div>
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
 <script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script src="assets/js/notifications.js"></script>
@@ -564,6 +574,9 @@ Installable app + instant notifications</textarea></div>
 <script src="assets/js/theme-manager.js"></script>
 <script src="assets/js/legibility.js"></script>
 <script src="assets/js/crud.js"></script>
+<script src="assets/js/term-context.js"></script>
+<script src="assets/js/column-repair.js"></script>
+  <script src="assets/js/push-ledger.js"></script>
 <script src="assets/js/report-engine.js"></script>
 <script src="assets/js/analytics.js"></script>
 <script src="assets/js/app.js"></script>
@@ -619,6 +632,17 @@ const FLUI={
     this.persist();
   },
   persist(){ try{ localStorage.setItem(this.KEY, JSON.stringify(this.opts())); }catch(_){ } },
+  /* ROUND 103 AUDIT — the Title box used to arrive holding the DEMO school's name, so a
+     real school's flyer was titled "School Connect Demonstration College" unless somebody typed over
+     it. It arrives empty and is filled from the school's own name; a design the school
+     already saved keeps its own title (restore() runs first, and this only fills a blank). */
+  fillTitle(){
+    try{
+      var e=document.getElementById('fl-title'); if(!e || String(e.value||'').trim()) return;
+      var n=(window.SCHOOL&&window.SCHOOL.name)||(window.Super&&Super.school&&Super.school.name)||'';
+      if(n) e.value=n;
+    }catch(_){ }
+  },
   restore(){
     try{ var o=JSON.parse(localStorage.getItem(this.KEY)||'null'); if(!o) return false; this.apply(o); return true; }catch(_){ return false; }
   },
@@ -668,8 +692,8 @@ const FLUI={
     if(typeof toast==='function') toast('Design loaded — you can keep editing it.', 'success', 4000);
   }
 };
-document.addEventListener('DOMContentLoaded',function(){ FLUI.restore(); FLUI.render(); });
-if(document.readyState!=='loading'){ FLUI.restore(); FLUI.render(); }
+document.addEventListener('DOMContentLoaded',function(){ FLUI.restore(); FLUI.fillTitle(); FLUI.render(); });
+if(document.readyState!=='loading'){ FLUI.restore(); FLUI.fillTitle(); FLUI.render(); }
 document.addEventListener('input',function(e){ if(e.target && /^fl-/.test(e.target.id||'')) FLUI.persist(); });
 
 /* V12.62: inline handlers resolve through window — expose the controller. */

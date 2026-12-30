@@ -8,16 +8,16 @@
 <meta name="description" content="School Connect Demonstration College — Admissions. Comprehensive school management platform.">
 <meta name="keywords" content="School Connect Demonstration College, school management, SCD, HMG Concepts">
 <meta name="theme-color" content="#0506ae">
-<link rel="icon" type="image/png" href="assets/img/logo-512.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-512.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/img/logo-512.jpg">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <meta property="og:title" content="Admissions • School Connect Demonstration College">
 <meta property="og:description" content="School Connect Demonstration College — Free school management by HMG Concepts">
-<meta property="og:image" content="assets/img/logo-512.jpg">
+<meta property="og:image" content="assets/img/logo-512.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/css/style.css">
@@ -495,7 +495,7 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
         <div class="grid grid-2">
           <div class="form-group"><label>Label</label><input class="form-input" id="al-label" placeholder="2026 Intake"></div>
           <div class="form-group"><label>Applying for class</label><input class="form-input" id="al-class" placeholder="JSS1"></div>
-          <div class="form-group"><label>Session</label><input class="form-input" id="al-session" placeholder="2025/2026"></div>
+          <div class="form-group"><label>Session</label><select class="form-select" id="al-session" data-period-select="session"><option value="">— select session —</option></select></div>
         </div>
         <button class="btn btn-primary" onclick="ADM.makeLink()">+ Generate link</button> <button class="btn btn-outline" onclick="ADM.printForm('admission')">Print Blank Admission Form</button> <button class="btn btn-outline" onclick="ADM.printForm('entrance')">Print Common Entrance Form</button>
         <div id="al-list" style="margin-top:12px"></div>
@@ -513,8 +513,15 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
 <script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script src="assets/js/notifications.js"></script>
@@ -527,6 +534,9 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
 <script src="assets/js/theme-manager.js"></script>
 <script src="assets/js/legibility.js"></script>
 <script src="assets/js/crud.js"></script>
+<script src="assets/js/term-context.js"></script>
+<script src="assets/js/column-repair.js"></script>
+  <script src="assets/js/push-ledger.js"></script>
 <script src="assets/js/report-engine.js"></script>
 <script src="assets/js/analytics.js"></script>
 <script src="assets/js/app.js"></script>
@@ -548,13 +558,19 @@ const ADM={
   async deleteLink(id){if(!confirm('Delete this application link? Existing applications remain.'))return;const r=await SCDelete.byId(sb,'admission_links',id);if(!r.ok){toast(r.error,'danger');return;}toast('Application link deleted permanently.','success');ADM.links();},
   async toggleLink(id,active){ const {error}=await sb.from('admission_links').update({active:!!active}).eq('id',id); if(error){toast(error.message,'danger');return;} ADM.links(); },
   async links(){ if(!sb)return; const {data}=await sb.from('admission_links').select('*').order('created_at',{ascending:false});
+    /* ROUND 91 (items 2 / 14) — the card these lists live in is data-admin-only, so the
+       role pass removes it for anyone who is not an administrator … and this loader then
+       threw on a null element. A loader whose panel is not on the page has nothing to
+       draw: it says so and returns, and the page finishes loading cleanly. */
+    const host=document.getElementById('al-list'); if(!host) return;
     const base=location.origin+location.pathname.replace(/admissions\.html$/,'apply.html');
-    document.getElementById('al-list').innerHTML='<div class="table-wrap"><table><thead><tr><th>Label</th><th>Class</th><th>Link</th><th>Active</th><th>Actions</th></tr></thead><tbody>'+(data||[]).map(l=>{const url=base+'?token='+l.token;return '<tr><td>'+esc(l.label||'-')+'</td><td>'+esc(l.applying_for_class||'-')+'</td><td><input class="form-input" style="font-size:.78rem" value="'+esc(url)+'" onclick="this.select()"> <button class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText(\''+url+'\');toast(\'Copied\',\'success\')">Copy</button></td><td>'+(l.active?'✓':'—')+'</td><td><button class="btn btn-sm btn-outline" onclick="ADM.toggleLink(\''+l.id+'\','+(!l.active)+')">'+(l.active?'Disable':'Enable')+'</button> <button class="btn btn-sm btn-outline" onclick="ADM.deleteLink(\''+l.id+'\')">Delete</button></td></tr>';}).join('')+'</tbody></table></div>';
+    host.innerHTML='<div class="table-wrap"><table><thead><tr><th>Label</th><th>Class</th><th>Link</th><th>Active</th><th>Actions</th></tr></thead><tbody>'+(data||[]).map(l=>{const url=base+'?token='+l.token;return '<tr><td>'+esc(l.label||'-')+'</td><td>'+esc(l.applying_for_class||'-')+'</td><td><input class="form-input" style="font-size:.78rem" value="'+esc(url)+'" onclick="this.select()"> <button class="btn btn-sm btn-outline" onclick="navigator.clipboard.writeText(\''+url+'\');toast(\'Copied\',\'success\')">Copy</button></td><td>'+(l.active?'✓':'—')+'</td><td><button class="btn btn-sm btn-outline" onclick="ADM.toggleLink(\''+l.id+'\','+(!l.active)+')">'+(l.active?'Disable':'Enable')+'</button> <button class="btn btn-sm btn-outline" onclick="ADM.deleteLink(\''+l.id+'\')">Delete</button></td></tr>';}).join('')+'</tbody></table></div>';
   },
-  async load(){ if(!sb){document.getElementById('adm-list').innerHTML='<p>DB not configured.</p>';return;}
+  async load(){ if(!sb){const b0=document.getElementById('adm-list'); if(b0) b0.innerHTML='<p>DB not configured.</p>';return;}
+    const box=document.getElementById('adm-list'); if(!box) return;
     const {data}=await sb.from('admissions').select('*').order('created_at',{ascending:false}).limit(500);
-    if(!data||!data.length){document.getElementById('adm-list').innerHTML='<p style="color:var(--gray-500)">No applications yet.</p>';return;}
-    document.getElementById('adm-list').innerHTML='<div class="table-wrap"><table><thead><tr><th>Applicant</th><th>Class</th><th>Parent</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+
+    if(!data||!data.length){box.innerHTML='<p style="color:var(--gray-500)">No applications yet.</p>';return;}
+    box.innerHTML='<div class="table-wrap"><table><thead><tr><th>Applicant</th><th>Class</th><th>Parent</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+
       data.map(a=>'<tr><td>'+esc(a.full_name||'')+'</td><td>'+esc(a.applying_for_class||'')+'</td><td>'+esc(a.parent_name||'')+'<br><small>'+esc(a.parent_phone||'')+'</small></td><td><span class="badge">'+esc(a.status)+'</span>'+(a.extracted?' <span class="badge badge-success">enrolled</span>':'')+'</td>'+
         '<td style="white-space:nowrap" data-admin-only>'+'<button class="btn btn-sm btn-outline" onclick="CRUD.previewAdmission(\''+a.id+'\')">👁 Preview</button> <button class="btn btn-sm btn-outline" onclick="CRUD.printAdmissionPDF(\''+a.id+'\')">📄 PDF</button> '+(a.extracted?'':'<button class="btn btn-sm btn-primary" onclick="ADM.extract(\''+a.id+'\')">Accept &amp; Extract</button> ')+'<button class="btn btn-sm btn-outline" onclick="ADM.set(\''+a.id+'\',\'rejected\')">Reject</button></td></tr>').join('')+'</tbody></table></div>';
     if(window.App&&App.applyRoleVisibility)try{App.applyRoleVisibility();}catch(e){}

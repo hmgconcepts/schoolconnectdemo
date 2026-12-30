@@ -17,14 +17,14 @@ discovering a limit from an error page.
 |---|---|---|
 | **Database size** | **500 MB** per project | The whole schema is **999,951 B** (≈1.0 MB) — **0.2 %**. The rest is the school's own rows; §3 gives the per-learner cost |
 | **File storage** | **1 GB** | Photos, ID-card PDFs, receipts. Compressed on upload; §4 gives the rules |
-| **Egress (data transfer out)** | **5 GB / month** (+5 GB cached) | The heaviest actions are report cards and CBT papers; §3 counts them |
+| **Egress (data transfer out)** | **5 GB / month** (+5 GB cached), **per organization, per billing cycle — no reset** | The heaviest actions are report cards and CBT papers; §3 counts them. **Round 111** turns the meter into a budget: 15 % reserve, warn 70 %, lite 85 %, essentials-only 95 %, refused 100 % — see `AUDIT-v13.0-round111.md` |
 | **Monthly active users (Auth)** | **50,000** | A school of 2,000 learners + parents + staff peaks near 6,000. Not a real limit here |
 | **Edge Function invocations** | 500,000 / month | **Not used.** All logic is SQL in the database and plain JS in the browser — deliberately, so there is nothing to invoke |
-| **Realtime connections** | 200 concurrent | Used for live dashboards only; the app degrades to polling and never depends on it |
+| **Realtime connections** | 200 concurrent / 2 M messages | Used for live dashboards only; **round 111** closes the channels on hidden tabs and in lite/survival, and the badge poll is always the fallback |
 | **Active projects** | **2** | One for the live school, one for the demo (`schoolconnectdemo`) |
 | **Automatic backups** | **not included** | **This is the one real gap.** §5 is the manual backup routine that replaces it — it is not optional |
 | **Pausing** | project **pauses after 7 days of inactivity** | §5 keep-alive; a paused project resumes in minutes and loses nothing |
-| **Log retention** | 1 day | Client-side activity log (`activity_log`) is the durable trail, not Supabase logs |
+| **Log retention / ingestion** | 1 day retention; **1 GB ingestion** | Client-side activity log (`activity_log`) is the durable trail, not Supabase logs. Measured **1.689 GB (169 %)** in Dec 2026 — mostly the same request volume as the egress; round 111 stretches every poller. Dashboard lever: Postgres/API logs at 1 day, level `warning` |
 
 ### Hosting (Vercel Hobby, or any static host)
 

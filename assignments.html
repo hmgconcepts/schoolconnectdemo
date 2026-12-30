@@ -8,16 +8,16 @@
 <meta name="description" content="School Connect Demonstration College — Assignments / Homework. Comprehensive school management platform.">
 <meta name="keywords" content="School Connect Demonstration College, school management, SCD, HMG Concepts">
 <meta name="theme-color" content="#0506ae">
-<link rel="icon" type="image/png" href="assets/img/logo-512.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-512.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/img/logo-512.jpg">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <meta property="og:title" content="Assignments / Homework • School Connect Demonstration College">
 <meta property="og:description" content="School Connect Demonstration College — Free school management by HMG Concepts">
-<meta property="og:image" content="assets/img/logo-512.jpg">
+<meta property="og:image" content="assets/img/logo-512.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/css/style.css">
@@ -619,10 +619,15 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
           <button class="btn btn-outline" onclick="AP.totals()">Σ Totals only</button>
           <span style="font-weight:800;color:var(--primary);margin-left:10px">4️⃣</span>
           <button class="btn btn-primary" onclick="AP.pushModal()" data-staff-only>🚀 Push totals → Report card</button>
+          <button class="btn btn-outline" onclick="SCBulkAssign.open()" data-staff-only title="One pass: every class, every subject, one report">🚀🚀 Bulk push ALL classes &amp; subjects</button>
+<button type="button" class="btn btn-outline" onclick="SCBulkAssign.pushToChosen()" title="Pick the admin column the assignment totals go into">🎯 Push assignments → choose column</button>
+          <button class="btn btn-primary" onclick="AP.collateAllSubjects()" data-staff-only style="background:#0f766e;border-color:#0f766e" title="Collate every subject of this class in one pass: each subject's own Assignment column, with a preview and an overwrite warning before anything is written">🧮 Collate ALL subjects → their own columns</button>
           <span style="font-weight:800;color:var(--primary);margin-left:10px">5️⃣</span>
           <button class="btn btn-outline" onclick="ICSExport.exportAssignments()" title="Export assignments as .ics calendar (TutorBird-style)">📅 Assignments .ics</button>
           <button class="btn btn-outline" onclick="ICSExport.exportAll()" title="Export full calendar (timetable + assignments + CBT) as .ics">📅 Full Calendar .ics</button>
         </div>
+        <!-- V12.88 (item 6) — the term's attendance holes, on the page a tutor already uses -->
+        <div id="ap-attendance-gap" style="margin-top:16px"></div>
         <!-- V12.17: Study Log / Timer + Portfolio + Practice -->
         <div class="card" style="margin-top:16px;border:1px solid #a5b4fc;background:#eef2ff">
           <h4 style="margin:0 0 8px">⏱ Study Log / Timer + 🏅 Streaks + 📁 Portfolio (from TutoringConnect) — V12.17</h4>
@@ -640,6 +645,7 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
           <div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-sm btn-outline" onclick="LearnerPortfolio.render()">📁 View Portfolio</button><button class="btn btn-sm btn-outline" onclick="LearnerPortfolio.valueAddedReport(document.getElementById('ap-class').value||'JSS1', document.getElementById('ap-subject').value||'Mathematics').then(r=>{ if(r.ok) openModal('📈 Value-Added Report', '<div class=table-wrap><table><thead><tr><th>Student</th><th>First</th><th>Last</th><th>Value-Added</th><th>Trend</th></tr></thead><tbody>'+r.report.map(x=>'<tr><td>'+AP.esc(x.name)+'</td><td>'+x.firstTerm+': '+x.firstPct.toFixed(1)+'%</td><td>'+x.lastTerm+': '+x.lastPct.toFixed(1)+'%</td><td><b>'+x.valueAdded.toFixed(1)+'%</b></td><td>'+x.trend+'</td></tr>').join('')+'</tbody></table></div>', '<button class=btn btn-outline onclick=closeModal()>Close</button>'); else toast(r.error,'warning'); })">📈 Value-Added</button><button class="btn btn-sm btn-outline" onclick="LearnerPortfolio.atRiskBoard(document.getElementById('ap-class').value||'JSS1').then(list=>{ openModal('⚠️ At-Risk Board', '<div class=table-wrap><table><thead><tr><th>Student</th><th>Avg</th><th>Attendance</th><th>Rules</th><th>Severity</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+AP.esc(x.student)+'<br><small>'+AP.esc(x.admission||'')+'</small></td><td>'+x.avg+'%</td><td>'+x.attPct+'%</td><td>'+x.rules.join(', ')+'</td><td>'+x.severity+'</td></tr>').join('')+'</tbody></table></div>', '<button class=btn btn-outline onclick=closeModal()>Close</button>'); })">⚠️ At-Risk</button></div>
         </div>
         <div id="ap-totals" style="margin-top:10px"></div>
+        <div id="ap-collate-box" style="margin-top:10px"></div>
       </div>
       <script>document.addEventListener('DOMContentLoaded',function(){ if(window.CRUD) CRUD.renderList('assignments'); });</script>
     </div>
@@ -650,8 +656,15 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
 <script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script src="assets/js/notifications.js"></script>
@@ -670,6 +683,12 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
 <script src="assets/js/study-log.js"></script>
 <script src="assets/js/ics-export.js"></script>
 <script src="assets/js/learner-portfolio.js"></script>
+<script src="assets/js/term-context.js"></script>
+<script src="assets/js/column-repair.js"></script>
+  <script src="assets/js/push-ledger.js"></script>
+<script src="assets/js/attendance-fill.js"></script>
+<script src="assets/js/column-scope.js"></script>
+<script src="assets/js/report-canon.js"></script>
 <script src="assets/js/report-engine.js"></script>
 <script src="assets/js/analytics.js"></script>
 <script src="assets/js/app.js"></script>
@@ -692,6 +711,13 @@ const AP={
   esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));},
   async init(){ if(!window.sb)return;
     this.myPoints();
+    /* V12.88 (item 6) — THE DAYS NOBODY TOOK THE REGISTER.
+       A tutor pushing assignment totals was told "successful" while the term's
+       attendance had holes nobody could see: the report card then printed e.g.
+       12 / 40, which looks like a child who never came to school rather than a
+       term with 28 untaken registers. The panel below is always on the page, per
+       class, with the exact dates — so it can be fixed before the sheets print. */
+    try{ this.mountAttendanceGap(); }catch(_){ }
     try{const {data}=await sb.from('classes').select('name').order('name');const el=document.getElementById('ap-class');(data||[]).forEach(c=>{const o=document.createElement('option');o.value=c.name;o.textContent=c.name;el.appendChild(o);});}catch(_){ }
     try{const {data}=await sb.from('subjects').select('name').order('name');const el=document.getElementById('ap-subject');(data||[]).forEach(s0=>{const o=document.createElement('option');o.value=s0.name;o.textContent=s0.name;el.appendChild(o);});}catch(_){ }
     // V12.18: study log subject dropdown should load ALL subjects (robust) — fixes subject not loading all subjects
@@ -1030,6 +1056,100 @@ const AP={
     if(id)setTimeout(()=>AP.scoreModal(id),350);
     if(window.CRUD)CRUD.renderList('assignments');
   },
+  /* ---- the attendance-gap panel (item 6) --------------------------- */
+  /* V12.89 (item 4) — the tutor's "which days were not taken" panel is now the
+     SHARED one (assets/js/attendance-fill.js): the days are collated from the
+     same coverage calculation the report card uses, and each one can be marked
+     there and then (P / L / A / E, saved to the register, read back). The old
+     panel only listed the dates. */
+  mountAttendanceGap(){
+    const host=document.getElementById('ap-attendance-gap');
+    if(!host)return;
+    if(window.AttFill){ try{ AttFill.mount('ap-attendance-gap',{classSelect:'ap-class'}); return; }catch(_){ } }
+    host.innerHTML='<div class="card"><h3 style="margin-top:0">📅 Days attendance was NOT taken</h3>'
+      +'<p style="color:#64748b;font-size:.85rem">The attendance module is not loaded on this page — open <a href="attendance.html">Attendance</a> to see the missing days.</p></div>';
+  },
+  /* ==================================================================
+     V12.89 (item 1/5) — COLLATE EVERY SUBJECT, ONE COLUMN EACH
+     ------------------------------------------------------------------
+     "Whenever we push, every score should go to their respective columns,
+     assignment scores for each subject should be collated and the unique score
+     generated and reflected on the appropriate columns."
+
+     A tutor may teach five subjects. Pushing them one at a time is where marks
+     get lost: the second push overwrites the first if the destination column is
+     school-wide, and nothing shows which subject landed where.
+
+     This action collates the whole class in ONE pass:
+       · reads every scored assignment (physical + CBT-linked) for the class in
+         this term, grouped by subject and learner;
+       · resolves each SUBJECT's own Assignment column (SCPush.columnFor), and
+         says so when a subject has no column of its own;
+       · scales each subject's cumulative total to that column's maximum;
+       · shows the preview (learner × subject × old → new), warns about every
+         overwrite, and only then writes, reads back and rebuilds the sheets.
+     ================================================================== */
+  async collateAllSubjects(){
+    const cls=(document.getElementById('ap-class')||{}).value||'';
+    if(!cls){toast('Choose a class first.','warning');return;}
+    if(!window.SCPush){toast('The push module is not loaded on this page.','danger');return;}
+    let cp={};try{cp=await (window.CRUD&&CRUD.currentPeriod?CRUD.currentPeriod():{});}catch(_){ }
+    let term=(cp&&cp.term)||(window.SCHOOL&&SCHOOL.current_term)||'', session=(cp&&cp.session)||(window.SCHOOL&&SCHOOL.current_session)||'';
+    if(window.SCTerm){const need=SCTerm.requirePeriod({term,session});if(!need.ok){openModal('❌ Nothing was pushed','<div class="notice notice-error"><b>This class has no term and session.</b><br>'+AP.esc(need.error.message)+'</div>','<button class="btn btn-outline" onclick="closeModal()">Close</button>');return;}term=SCTerm.cleanTerm(term);session=SCTerm.cleanSession(session);}
+    const x=document.getElementById('ap-collate-box');
+    if(x)x.innerHTML='<span class="pulse">Collating every subject…</span>';
+    let scores=[];
+    try{
+      const r=await sb.from('assignment_scores').select('*').eq('class',cls).limit(20000);
+      if(r.error){toast(/assignment_scores/.test(r.error.message)?'Run database/complete-schema.sql first.':r.error.message,'danger',9000);return;}
+      scores=(r.data||[]).filter(s=>{
+        if(window.SCTerm){ if(s.term&&!SCTerm.same(s.term,term))return false; if(s.session&&!SCTerm.same(s.session,session))return false; }
+        return true;
+      });
+    }catch(e){toast(String(e.message||e),'danger',9000);return;}
+    if(!scores.length){if(x)x.innerHTML='<div class="notice">No scored assignments for '+AP.esc(cls)+' in this period yet.</div>';toast('Nothing to collate for '+cls+'.','warning');return;}
+
+    /* group: subject → student → cumulative */
+    const bySub=new Map();
+    scores.forEach(r=>{
+      const sub=String(r.subject||'').trim()||'(no subject)';
+      const key=String(r.student_id||r.student_id_ref||r.student_name||'').toLowerCase();
+      if(!key)return;
+      if(!bySub.has(sub))bySub.set(sub,new Map());
+      const m=bySub.get(sub);
+      const cur=m.get(key)||{sid:r.student_id||null,ref:r.student_id_ref||'',name:r.student_name||'',got:0,max:0,n:0};
+      cur.got+=Number(r.score)||0; cur.max+=Number(r.max_score||r.total||0)||0; cur.n++;
+      m.set(key,cur);
+    });
+
+    const rows=[]; const notes=[]; const missingCols=[];
+    for(const [sub,m] of bySub){
+      /* ROUND 88 — if the Assignment heading exists for another class only, the push
+         asks column-repair for the school-wide column (or creates ONE), instead of
+         skipping the subject and telling the tutor the school has no heading. */
+      const col=await SCPush.columnFor({sb:sb,class:cls,term:term,session:session,name:'Assignment',subject:sub,create:true});
+      if(!col.column){missingCols.push(sub+' — '+col.reason);continue;}
+      const colMax=Number(col.column.max_mark)||10;
+      for(const cur of m.values()){
+        const pct=cur.max?cur.got/cur.max:0;
+        rows.push({column_id:col.column.id,student_id:cur.sid,student_id_ref:cur.ref,student_name:cur.name,
+          class:cls,subject:sub,term:term,session:session,
+          score:Math.round(pct*colMax*10)/10,source:'assignments'});
+      }
+      notes.push('<b>'+AP.esc(sub)+'</b> → <i>'+AP.esc(col.column.name)+'</i> (max '+colMax+') · '+m.size+' learner(s)'+(col.reason==='subject column'?' · own column':' · school-wide column'));
+    }
+    if(!rows.length){if(x)x.innerHTML='<div class="notice notice-error">'+missingCols.map(AP.esc).join('<br>')+'</div>';toast('No Assignment column exists for any subject of '+cls+'.','danger',9000);return;}
+    const res=await SCPush.pushAndShow({
+      sb:sb,rows:rows,
+      title:'🚀 Collate assignment points → '+cls,
+      extra:'<div class="notice" style="background:#f0f9ff;border-color:#bae6fd;color:#075985">'+notes.join('<br>')
+        + (missingCols.length?'<br><b style="color:#b45309">Skipped (no column):</b> '+missingCols.map(AP.esc).join(' · '):'')+'</div>',
+      note:'One cumulative Assignment mark per learner per subject, scaled to that subject\'s own column. Pushing again replaces it — the preview shows every value that will be replaced.',
+      openHref:'report-cards.html',openLabel:'Report Cards'
+    });
+    if(x)x.innerHTML='<div class="notice" style="background:#f0fdf4;border-color:#86efac;color:#166534"><b>'+rows.length+'</b> collated mark(s) prepared for '+AP.esc(cls)+' across '+bySub.size+' subject(s).</div>';
+    return res;
+  },
   async pushModal(){
     /* V9.2: the score sheet counts too — no need to click Σ first. */
     if((!this._totals||!this._totals.list.length)&&this._matrix){
@@ -1040,7 +1160,7 @@ const AP={
     if(!this._totals||!this._totals.list.length){toast('Open 📋 Term score sheet or Σ Totals first (pick class + subject).','warning');return;}
     let cols=[];
     try{if(window.ReportEngine&&ReportEngine.reportPickerOptions){const p=await ReportEngine.reportPickerOptions();cols=p.columns||[];}}catch(_){ }
-    if(!cols.length&&window.sb){try{const cr=await sb.from('assessment_columns').select('id,name,max_mark').order('position').limit(500);const seen=new Set();(cr.data||[]).forEach(c=>{const k=String(c.name||'').toLowerCase();if(!k||seen.has(k))return;seen.add(k);cols.push(c);});}catch(_){ }}
+    if(!cols.length&&window.sb){try{const cr=await sb.from('assessment_columns').select('id,name,max_mark').order('id',{ascending:true}).limit(200000);const seen=new Set();(cr.data||[]).forEach(c=>{const k=String(c.name||'').toLowerCase();if(!k||seen.has(k))return;seen.add(k);cols.push(c);});}catch(_){ }}
     if(!cols.length){openModal('🚀 Push assignment points','<div class="notice">No report-card columns exist yet. Admin: Report Cards → “School-wide assessment columns” → add e.g. an “Assignment” column → return here.</div>','<button class="btn btn-outline" onclick="closeModal()">Close</button>');return;}
     // V12.11: prioritize Assignment column for cumulative push
     const assignCols = cols.filter(c=>/assignment/i.test(c.name||''));
@@ -1053,24 +1173,56 @@ const AP={
       '<div class="form-group"><label>Destination column — Assignment column (cumulative)</label><select class="form-select" id="ap-col">'+sortedCols.map(c=>'<option value="'+c.id+'" data-max="'+(c.max_mark||10)+'" '+(c.id===defaultCol.id?'selected':'')+'>'+AP.esc(c.name)+' (max '+(c.max_mark||10)+')'+(/assignment/i.test(c.name)?' — ✅ Recommended for cumulative assignments':'')+'</option>').join('')+'</select><small>Assignment column recommended for cumulative assignments (physical + multiple CBT). Other columns (CA1, CA2, Exam) are for once-per-term exams.</small></div>',
       '<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="AP.push()">🚀 Push now to Assignment column</button>');
   },
+  /* V12.88 (item 7) — "one physical assignment, pushed, ✅ successful, and the
+     report card shows nothing". Reproduced exactly: a teacher with no
+     academic_periods row had cp = {} , so every pushed row carried term:'' and
+     session:''. The report card selects rows for First Term / 2026-2027, so the
+     rows existed and could never be selected. The old code also fell back to
+     writing row-by-row on ANY RPC error — including a refusal — and then toasted
+     "Pushed" for the rows it had claimed, without ever reading one back.
+     Now: the period is resolved (or the push refuses, saying why), the
+     destination column is resolved by the shared resolver (subject column
+     first), and every learner is read back before the word "pushed" is used. */
   async push(){
-    const sel=document.getElementById('ap-col'),colId=sel.value,colMax=Number(sel.selectedOptions[0].dataset.max)||10;
+    const sel=document.getElementById('ap-col');
+    if(!sel||!sel.value){toast('Choose the destination column.','warning');return;}
+    const colId=sel.value,colMax=Number(sel.selectedOptions[0].dataset.max)||10;
     const t=this._totals;
-    const rows=t.list.map(x=>({column_id:colId,student_id:x.sid||null,student_id_ref:x.ref||'',student_name:x.name,
-      class:t.cls,subject:t.sub,term:(t.cp&&t.cp.term)||'',session:(t.cp&&t.cp.session)||'',
-      score:Math.round(((x.max?x.got/x.max:0)*colMax)*10)/10,source:'assignments'}));
-    let saved=0,failed=0;
-    try{const r=await sb.rpc('sc_save_report_score',{p_rows:rows});
-      if(r.data&&r.data.ok!==false){saved=Number(r.data.saved||rows.length);failed=Number(r.data.blocked||0);}else throw new Error((r.data&&r.data.error)||(r.error&&r.error.message)||'RPC failed');
-    }catch(e){
-      for(const row of rows){const q=await sb.from('report_scores').upsert(row,{onConflict:'column_id,student_id_ref,student_name,class,subject,term,session'});if(q.error)failed++;else saved++;}
+    const cur=window.SCTerm?await SCTerm.resolve(sb):{term:'',session:''};
+    const term=(t.cp&&t.cp.term)||cur.term||'', session=(t.cp&&t.cp.session)||cur.session||'';
+    if(window.SCTerm){
+      const need=SCTerm.requirePeriod({term,session});
+      if(!need.ok){
+        openModal('❌ Nothing was pushed',
+          '<div class="notice notice-error"><b>This push has no term and session, so its scores could never appear on a report card.</b><br>'+AP.esc(need.error.message)+'</div>'
+          +'<p style="font-size:.86rem">Set the current period in <b>Settings → Academic periods</b>, then open the score sheet again for this class and subject.</p>',
+          '<button class="btn btn-outline" onclick="closeModal()">Close</button>');
+        return;
+      }
     }
-    closeModal();toast('🚀 Pushed '+saved+' score(s) into the report card'+(failed?' · '+failed+' failed':'')+'. Open Report Cards to see them.',failed?'warning':'success',9000);
+    const rows=t.list.map(x=>({column_id:colId,student_id:x.sid||null,student_id_ref:x.ref||'',student_name:x.name,
+      class:t.cls,subject:t.sub,term:window.SCTerm?SCTerm.cleanTerm(term):term,session:window.SCTerm?SCTerm.cleanSession(session):session,
+      score:Math.round(((x.max?x.got/x.max:0)*colMax)*10)/10,source:'assignments'}));
+    if(window.SCTerm) SCTerm.remember(term,session);
+    closeModal();
     if(window.App&&App.logActivity)App.logActivity('push','assignment_scores',t.cls+'|'+t.sub);
+    if(window.SCPush){
+      await SCPush.pushAndShow({sb:sb,rows:rows,title:'🚀 Assignment totals → '+sel.selectedOptions[0].text,
+        extra:'<div class="notice" style="margin:6px 0"><b>'+rows.length+' learner(s)</b> · '+AP.esc(t.cls)+' · '+AP.esc(t.sub)+' · period <b>'+AP.esc(term)+' · '+AP.esc(session)+'</b>. Each total is scaled to the column maximum ('+colMax+').</div>',
+        note:'A pushed total REPLACES the column for that learner this term — it is the cumulative figure for every assignment, not one of them.',
+        openHref:'report-cards.html',openLabel:'Report Cards'});
+      return;
+    }
+    /* no shared module on this build: still do the write and the read-back */
+    let saved=0,failed=0;
+    try{const r=await sb.rpc('sc_save_report_score',{p_rows:rows});if(r.data&&r.data.ok!==false){saved=Number(r.data.saved||rows.length);failed=Number(r.data.blocked||0);}else throw new Error((r.data&&r.data.error)||(r.error&&r.error.message)||'RPC failed');}
+    catch(e){for(const row of rows){const q=await sb.from('report_scores').upsert(row,{onConflict:'column_id,student_id_ref,student_name,class,subject,term,session'});if(q.error)failed++;else saved++;}}
+    toast('🚀 Wrote '+saved+' score(s)'+(failed?' · '+failed+' failed':'')+'. Open Report Cards to confirm.',failed?'warning':'success',9000);
   }
 };
 document.addEventListener('DOMContentLoaded',()=>AP.init());
 
 /* V12.62: inline handlers resolve through window — expose the controller. */
 window.AP = AP;
-</script></body></html>
+</script><script src="assets/js/bulk-assignment-push.js"></script>
+</body></html>

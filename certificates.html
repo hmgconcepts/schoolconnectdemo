@@ -515,8 +515,15 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{display:none!importa
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
 <script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script src="assets/js/notifications.js"></script>
@@ -593,7 +600,13 @@ const CTUI={ code:'', sig:'',
         '<div>'+sigBlock+'____________________<br>'+esc(o.signatory||"Head of School")+'</div></div>'+
       '<p style="margin-top:22px;font-size:.72rem;color:#94a3b8">Verification code: <strong>'+esc(o.code)+'</strong></p></div>';
   },
-  render(){ if(!this.code) this.code=(window.Super?Super.cert.code():'SC-'+Math.random().toString(36).slice(2,8).toUpperCase()); document.getElementById('ct-preview').innerHTML=this.html(this.opts()); },
+  render(){ /* ROUND 91 (items 2 / 14) — the preview box can be absent (role pass, or a
+       page that has not painted yet). Building the certificate is never made to throw
+       over a missing host: it is kept and drawn the moment the box exists. */
+    if(!this.code) this.code=(window.Super?Super.cert.code():'SC-'+Math.random().toString(36).slice(2,8).toUpperCase());
+    const host=document.getElementById('ct-preview');
+    if(!host){ this._pending=true; return; }
+    this._pending=false; host.innerHTML=this.html(this.opts()); },
 
   async loadCBTCerts(){
     const box=document.getElementById('ct-cbt-list'); if(!box||!sb)return;

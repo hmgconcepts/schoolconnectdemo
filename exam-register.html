@@ -8,9 +8,9 @@
 <meta name="description" content="Public examination registration page for WAEC, NECO, NABTEB, NCEE, UTME/JAMB, GCE, IGCSE and other exams. Applicants enter biodata, exam type, subjects, candidate details and supporting information for school review.">
 <meta name="keywords" content="examination, registration, WAEC, NECO, UTME, JAMB, IGCSE, BECE, NCEE, GCE, NABTEB, school portal">
 <meta name="theme-color" content="#0506ae">
-<link rel="icon" type="image/png" href="assets/img/logo-512.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-512.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/img/logo-512.jpg">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Public Examination Registration">
 <meta name="twitter:card" content="summary_large_image">
@@ -643,8 +643,15 @@ body{background:#f8fafc;margin:0;font-family:'Plus Jakarta Sans',system-ui,-appl
 <script>function toast(m,t){var c=document.getElementById('toast-container'),e=document.createElement('div');e.style.cssText='background:'+(t==='danger'?'#b91c1c':t==='warning'?'#b45309':'#166534')+';color:#fff;padding:10px 14px;border-radius:10px;margin-top:8px;box-shadow:0 6px 18px #0003';e.textContent=m;c.appendChild(e);setTimeout(function(){e.remove()},5000)}function openModal(t,b,f){document.getElementById('modal-title').textContent=t;document.getElementById('modal-body').innerHTML=b;document.getElementById('modal-footer').innerHTML=f||'';document.getElementById('modal-backdrop').style.display='block'}function closeModal(){document.getElementById('modal-backdrop').style.display='none'}</script>
 
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/theme-manager.js"></script>
 <script src="assets/js/legibility.js"></script>
 <script src="assets/js/license.js"></script>

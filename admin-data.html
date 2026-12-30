@@ -8,16 +8,16 @@
 <meta name="description" content="School Connect Demonstration College — Admin Data. Comprehensive school management platform.">
 <meta name="keywords" content="School Connect Demonstration College, school management, SCD, HMG Concepts">
 <meta name="theme-color" content="#0506ae">
-<link rel="icon" type="image/png" href="assets/img/logo-512.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-512.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/img/logo-512.jpg">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <meta property="og:title" content="Admin Data • School Connect Demonstration College">
 <meta property="og:description" content="School Connect Demonstration College — Free school management by HMG Concepts">
-<meta property="og:image" content="assets/img/logo-512.jpg">
+<meta property="og:image" content="assets/img/logo-512.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/css/style.css">
@@ -515,7 +515,11 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
         <div id="gd-status" style="margin:8px 0"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
           <button class="btn btn-primary" onclick="GD.backup()">☁️⬇ Back up now to Google Drive</button>
+          <button class="btn btn-outline" onclick="GD.finishCutOff()" title="Reads ONLY the tables a previous backup could not finish, and uploads them as their own dated archive — it never downloads the whole school again">➕ Finish the tables a backup cut off</button>
           <button class="btn btn-outline" onclick="GD.list()">📂 List Drive backups (restore)</button>
+          <!-- ROUND 101 (item 19) — the copy that never needs Google. If the sign-in window
+               is blocked, the school can still take its data away today. -->
+          <button class="btn btn-outline" onclick="GD.device()" title="Save the same archive to this computer or phone — works even when the Google sign-in window is blocked.">💾 Back up to this device instead</button>
         </div>
         <div id="gd-progress" style="color:var(--gray-600);font-size:.9rem;margin-bottom:8px"></div>
         <div id="gd-progress-wrap" style="display:none;margin-bottom:12px;background:#e2e8f0;border-radius:999px;height:10px;overflow:hidden"><div id="gd-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#4f46e5,#06b6d4);transition:width .25s"></div></div>
@@ -539,7 +543,7 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
         <ol style="line-height:2;color:var(--gray-700);padding-left:20px">
           <li><b>Create the fresh database:</b> <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a> → New project → copy the new <b>Project URL</b> and <b>anon public key</b> (Project Settings → API).</li>
           <li><b>Install the schema:</b> new project → SQL Editor → paste the ENTIRE <code>database/complete-schema.sql</code> from the site files → Run → wait for “installed successfully ✅”. (This auto-installs keep-alive, the vault, Drive-sync and security settings.)</li>
-          <li><b>Reconnect this website:</b> edit <code>assets/js/config.js</code> — replace the old SUPABASE_URL and SUPABASE_ANON_KEY with the new values — push to GitHub; Vercel redeploys the SAME site onto the fresh database.</li>
+          <li><b>Reconnect this website:</b> on any page, press <b>🔌 Connect the database</b> (the sign-in page shows it when the site is not connected) and paste the new Project URL and anon public key — that takes effect in the browser at once, no redeploy. To make it permanent for everyone, also edit <code>assets/js/config.js</code> — replace the old SUPABASE_URL and SUPABASE_ANON_KEY with the new values — push to GitHub; Vercel redeploys the SAME site onto the fresh database.</li>
           <li><b>Recreate the first admin:</b> Login page → Request access → sign up; then in Supabase → Table Editor → <code>profiles</code> → set that row to <code>role = super_admin</code>, <code>status = approved</code>.</li>
           <li><b>Reconnect Google Drive:</b> sign in here as that admin → expand <b>⚙️ Setup</b> in the ☁️ Google Drive card above → paste the school’s existing OAuth <b>Client ID</b> (it is tied to the site URL, not the database, so the SAME one still works) → Save.</li>
           <li><b>One-click restore:</b> click <b>📂 List Drive backups</b> above → authorise with the school’s Google account → every past backup appears → on the NEWEST one click <b>🚑 Recover to new project</b> (not plain Restore). Recovery mode imports every school record, skips dead login accounts, clears stale references, retries row-by-row, and verifies the SHA-256 seal first.</li>
@@ -600,8 +604,15 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
 <script src="assets/vendor/chart.umd.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script src="assets/js/data-portability.js"></script>
@@ -622,6 +633,9 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
 <script src="assets/js/study-log.js"></script>
 <script src="assets/js/ics-export.js"></script>
 <script src="assets/js/learner-portfolio.js"></script>
+<script src="assets/js/term-context.js"></script>
+<script src="assets/js/column-repair.js"></script>
+  <script src="assets/js/push-ledger.js"></script>
 <script src="assets/js/report-engine.js"></script>
 <script src="assets/js/analytics.js"></script>
 <script src="assets/js/app.js"></script>
@@ -695,10 +709,41 @@ document.addEventListener('DOMContentLoaded',()=>DataTools.init());if(document.r
 
 /* V12.62: inline handlers resolve through window — expose the controller. */
 window.DataTools = DataTools;
-</script><script src="assets/js/drive-sync.js"></script>
+</script>
+<!-- ROUND 91 (items 2 / 14) — drive-sync.js is already included above (line ~609).
+     Loading it twice made the browser refuse the SECOND copy outright
+     ("Identifier 'DriveSync' has already been declared"), which took recovery.js's
+     whole script block down with it. One include, one DriveSync. -->
 <script src="assets/js/recovery.js"></script>
 <script>
 const GD={
+  /* ROUND 101 (item 19) — a copy to the device, with the same live progress line */
+  async device(){
+    const out=document.getElementById('gd-progress'), wrap=document.getElementById('gd-progress-wrap'),
+      bar=document.getElementById('gd-progress-bar'), detail=document.getElementById('gd-progress-detail');
+    if(out) out.textContent='Saving a copy to this device… 0s';
+    if(wrap) wrap.style.display='block';
+    if(bar) bar.style.width='5%';
+    const t0=Date.now();
+    const clock=()=>{const s=Math.round((Date.now()-t0)/1000);return s<60? s+'s' : Math.floor(s/60)+'m '+(s%60)+'s';};
+    const beat=setInterval(()=>{ if(out && /Saving a copy/.test(out.textContent)) out.textContent='Saving a copy to this device… '+clock()+' elapsed'; },1000);
+    try{
+      const r=await DriveSync.backupToDevice({ onProgress:(label,info)=>{
+        if(out) out.textContent='Saving a copy to this device — '+label+' · '+clock()+' elapsed';
+        if(bar && info && info.pct) bar.style.width=Math.max(5,Math.min(100,info.pct))+'%';
+      }});
+      clearInterval(beat);
+      if(bar) bar.style.width='100%';
+      if(out) out.textContent='✅ Saved to this device: '+r.name+' ('+Math.round((r.bytes||0)/1024)+' KB). Keep it somewhere safe — it is a full copy of the school.';
+      if(detail) detail.textContent='A file has been downloaded. Google Drive was not contacted, so this works even when the sign-in window is blocked.';
+      if(typeof toast==='function') toast('Backup saved to this device.','success');
+      return r;
+    }catch(e){
+      clearInterval(beat);
+      if(out) out.textContent='⚠ '+String((e&&e.message)||e);
+      if(typeof toast==='function') toast(String((e&&e.message)||e),'error',9000);
+    }
+  },
   fmt(b){b=Number(b)||0;return b>1048576?(b/1048576).toFixed(2)+' MB':b>1024?(b/1024).toFixed(1)+' KB':b+' B';},
   prog(m,info){
     const e=document.getElementById('gd-progress');
@@ -719,15 +764,52 @@ const GD={
       if(detail){
         let d='';
         if(info.stage) d+='Stage: '+info.stage+' · '+info.pct+'%';
-        if(info.tables) d+=' · Table '+info.tables.done+'/'+info.tables.total+' ('+info.tables.current+')';
+        /* ROUND 89 (item 4) — never print “Table 0/0”: a heartbeat is not a table. */
+        if(info.tables && info.tables.total) d+=' · Table '+info.tables.done+'/'+info.tables.total+(info.tables.current?' ('+info.tables.current+')':'');
+        if(info.rows) d+=' · '+Number(info.rows).toLocaleString()+' row(s) read';
         if(info.upload) d+=' · '+ (info.upload.loaded/1048576).toFixed(2)+' / '+(info.upload.total/1048576).toFixed(2)+' MB';
+        if(info.elapsed) d+=' · '+info.elapsed+' elapsed';
         detail.textContent=d;
       }
     }
   },
   async refreshStatus(){await DriveSync.loadCfg();const e=document.getElementById('gd-status');if(!e)return;const c=DriveSync.cfg;const last=c.lastBackup?new Date(c.lastBackup).toLocaleString():'never';e.innerHTML='<div class="stats-grid"><div class="stat-card"><div class="stat-value" style="font-size:1rem">'+(c.clientId?'Configured ✓':'Not configured')+'</div><div class="stat-label">Google connection</div></div><div class="stat-card"><div class="stat-value" style="font-size:1rem">'+(c.enabled?'Every '+c.days+' day(s)':'Off')+'</div><div class="stat-label">Automatic sync</div></div><div class="stat-card"><div class="stat-value" style="font-size:1rem">'+esc(last)+'</div><div class="stat-label">Last Drive backup</div></div></div>';const ce=document.getElementById('gd-client'),en=document.getElementById('gd-enabled'),dy=document.getElementById('gd-days');if(ce&&!ce.value)ce.value=c.clientId||'';if(en)en.value=String(!!c.enabled);if(dy)dy.value=c.days||7;},
   async save(){try{await DriveSync.loadCfg();await DriveSync.saveCfg({clientId:document.getElementById('gd-client').value.trim(),enabled:document.getElementById('gd-enabled').value==='true',days:Math.max(1,Number(document.getElementById('gd-days').value)||7)});toast('Google Drive settings saved for the whole school ✓','success');this.refreshStatus();}catch(e){toast(e.message||e,'danger',8000);}},
-  async backup(){try{await DriveSync.loadCfg();this.prog('Starting backup…',{pct:0,stage:'init'});const r=await DriveSync.backupNow({interactive:true,onProgress:(m,info)=>this.prog(m,info)});this.prog('');toast('✅ Backup uploaded to Google Drive: '+r.file.name+' ('+r.rows+' rows, '+this.fmt(r.bytes)+'). Find it in the “'+DriveSync.folderName()+'” folder of the authorised Google account.','success',10000);this.refreshStatus();this.list();}catch(e){this.prog('');toast(e.message||e,'danger',10000);}},
+  async backup(){try{await DriveSync.loadCfg();this.prog('Starting backup…',{pct:0,stage:'init'});const r=await DriveSync.backupNow({interactive:true,onProgress:(m,info)=>this.prog(m,info)});this.prog('');toast('✅ Backup uploaded to Google Drive: '+r.file.name+' ('+r.rows+' rows, '+this.fmt(r.bytes)+'). Find it in the “'+DriveSync.folderName()+'” folder of the authorised Google account.','success',10000);this.refreshStatus();this.list();}
+    catch(e){this.prog('');
+      /* ROUND 88 (item 10) — A FAILED GOOGLE UPLOAD MUST NEVER COST THE BACKUP.
+         The archive is built and held; this offers the very same file to this
+         computer, says what Google said, and lets the school try again. */
+      const canSave=!!(e&&e.canDownload&&window.DriveSync&&DriveSync.saveLastArchive);
+      const html='<div class="notice notice-error"><b>Google Drive did not take the upload.</b>'
+        +'<div style="margin:6px 0">'+esc(e&&e.message||String(e))+'</div>'
+        +'<div style="font-size:.84rem">Checks that fix it in one minute: <b>Settings → Google Drive</b> — the Client ID must belong to this site; the authorised account must have Drive access and free space; if the session expired, press backup again and approve.</div>'
+        +'</div>';
+      if(window.openModal){
+        openModal('☁ Google backup — the archive is safe',
+          html+'<p style="font-size:.85rem;color:#475569">'+(canSave?'The complete backup is ready. Save it to this computer now — you can upload the same file to Drive by hand at any time, and it restores from <b>Admin → Data</b> exactly like a Drive backup.':'Press backup again to rebuild the archive.')+'</p>',
+          '<button class="btn btn-outline" onclick="closeModal()">Close</button>'
+          +(canSave?'<button class="btn btn-primary" onclick="DriveSync.saveLastArchive()">⬇ Save this backup to this computer</button>'
+                   :'<button class="btn btn-primary" onclick="closeModal();GD.backup()">☁ Try the backup again</button>'));
+      } else { toast((e&&e.message||e)+' — press backup again, or save the archive to this computer.','danger',14000); }
+    }},
+  /* ROUND 108 (item 13) — THE PRESS THAT ACTUALLY FINISHES A CUT-OFF BACKUP.
+     It reads ONLY the tables the last run could not finish, and uploads them as their own
+     dated archive. The alternative the old message offered — "press Back up now again" —
+     downloaded the whole school a second time and stopped in the same place. */
+  async finishCutOff(){
+    try{
+      await DriveSync.loadCfg();
+      this.prog('Reading only the tables that were cut off…',{pct:5,stage:'collect'});
+      const r=await DriveSync.finishCutOff({interactive:true,onProgress:(m,info)=>this.prog(m,info)});
+      this.prog('');
+      if(r) toast('✅ Finished: '+Number(r.rows||0).toLocaleString()+' row(s) from the cut-off tables are in Drive.','success',9000);
+      this.list(); this.refreshStatus();
+    }catch(e){
+      this.prog('');
+      toast('The cut-off tables could not be finished: '+((e&&e.message)||e),'danger',14000);
+    }
+  },
   async list(){const b=document.getElementById('gd-list');b.textContent='Loading Drive backups…';try{await DriveSync.loadCfg();const files=await DriveSync.listBackups();if(!files.length){b.innerHTML='<p style="color:var(--gray-500)">No backups in Drive yet. Click “Back up now” to create the first one.</p>';return;}b.innerHTML='<div class="table-wrap"><table><thead><tr><th>Backup file</th><th>Size</th><th>Created</th><th>Actions</th></tr></thead><tbody>'+files.map(f=>'<tr><td style="word-break:break-all">'+esc(f.name)+'</td><td>'+this.fmt(f.size)+'</td><td>'+esc(String(f.createdTime).slice(0,16).replace('T',' '))+'</td><td style="white-space:nowrap"><button class="btn btn-sm btn-outline" onclick="GD.restore(\''+f.id+'\',\''+esc(f.name)+'\')">↩ Restore</button> <button class="btn btn-sm btn-outline" style="color:#0369a1;border-color:#0369a1" onclick="GD.recover(\''+f.id+'\',\''+esc(f.name)+'\')" title="Restore into a brand-new Supabase project (old project lost)">🚑 Recover to new project</button> <button class="btn btn-sm btn-outline" style="color:#dc2626;border-color:#dc2626" onclick="GD.del(\''+f.id+'\',\''+esc(f.name)+'\')">🗑</button></td></tr>').join('')+'</tbody></table></div>';}catch(e){b.innerHTML='<p style="color:#b91c1c">'+esc(e.message||e)+'</p>';}},
   async recover(id,name){if(!confirm('🚑 DISASTER RECOVERY MODE\n\nUse this ONLY when restoring “'+name+'” into a BRAND-NEW Supabase project because the old project was paused too long or deleted.\n\nWhat it does:\n• Imports every school record (students, results, fees, CBT, settings…)\n• Skips old user accounts (they belong to the dead project — users simply sign up again and you re-approve them)\n• Clears stale ownership references so nothing is rejected\n• Retries row-by-row so one bad row never blocks the rest\n\nBEFORE clicking OK, make sure you have already run database/complete-schema.sql in the new project.\n\nProceed?'))return;try{this.prog('Disaster recovery: downloading from Drive and importing…',{pct:5,stage:'download'});const rep=await DriveSync.restoreFrom(id,'recovery',(m,info)=>this.prog(m,info));this.prog('');const saved=rep.reduce((a,x)=>a+x.saved,0),failed=rep.reduce((a,x)=>a+x.failed,0);document.getElementById('gd-list').insertAdjacentHTML('afterbegin',DataPortability.reportHTML(rep));toast('🚑 Recovery finished: '+saved+' row(s) salvaged'+(failed?', '+failed+' skipped (see report — usually old account references)':'')+'. Next: ask staff/parents/students to sign up again, then re-approve them on Approvals.',failed?'warning':'success',12000);}catch(e){this.prog('');toast(e.message||e,'danger',10000);}},
   async restore(id,name){if(!confirm('Restore “'+name+'” from Google Drive into the database?\n\nExisting rows with the same id are updated; missing rows are re-created. Nothing is deleted.'))return;try{this.prog('Downloading from Drive and importing…',{pct:5,stage:'download'});const rep=await DriveSync.restoreFrom(id,'upsert',(m,info)=>this.prog(m,info));this.prog('');const saved=rep.reduce((a,x)=>a+x.saved,0),failed=rep.reduce((a,x)=>a+x.failed,0);document.getElementById('gd-list').insertAdjacentHTML('afterbegin',DataPortability.reportHTML(rep));toast('Restore finished: '+saved+' row(s) imported'+(failed?', '+failed+' failed (see report)':'')+' ✓',failed?'warning':'success',9000);}catch(e){this.prog('');toast(e.message||e,'danger',10000);}},
