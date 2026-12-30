@@ -55,7 +55,7 @@ const LearnerPortfolio = {
     // Fetch column max marks for pct calculation
     let colMaxMap={};
     try{
-      const {data:cols}=await this.sb.from('assessment_columns').select('id,max_mark').limit(500);
+      const {data:cols}=await this.sb.from('assessment_columns').select('id,max_mark').order('id',{ascending:true}).limit(500);
       (cols||[]).forEach(c=>{ colMaxMap[c.id]=Number(c.max_mark)||100; });
     }catch(_){}
     // Group by student, compute first term vs last term improvement
@@ -86,7 +86,7 @@ const LearnerPortfolio = {
     const atRisk=[];
     let colMaxMap2={};
     try{
-      const {data:cols}=await this.sb.from('assessment_columns').select('id,max_mark').limit(500);
+      const {data:cols}=await this.sb.from('assessment_columns').select('id,max_mark').order('id',{ascending:true}).limit(500);
       (cols||[]).forEach(c=>{ colMaxMap2[c.id]=Number(c.max_mark)||100; });
     }catch(_){}
     (students||[]).forEach(st=>{

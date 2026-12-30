@@ -74,7 +74,7 @@ body{font-family:var(--font)!important}
   <div class="pwa-install-header">
     <img src="assets/img/logo.${logoExt}" alt="" class="pwa-install-icon">
     <div style="flex:1">
-      <div class="pwa-install-title">📲 Install School Connect</div>
+      <div class="pwa-install-title">📲 Install <span data-pwa-school>${(window.SCHOOL&&(SCHOOL.shortName||SCHOOL.name))||'School Connect'}</span></div>
       <div class="pwa-install-msg">Get push notifications for messages, broadcasts, polls and result slips — even when the app is closed.</div>
     </div>
     <button class="modal-close" data-pwa-action="dismiss" title="Dismiss">×</button>

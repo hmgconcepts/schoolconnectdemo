@@ -235,7 +235,18 @@ window.SCNet = (function () {
       if (state.exam && !p.critical) { p.due = now + p.every * 4; continue; }
       p.running = true;
       p.runs++;
-      var gap = (state.exam && p.critical) ? p.every : p.every;
+      /* ROUND 111 — THE EGRESS BUDGET GETS THE LAST WORD ON BACKGROUND TRAFFIC.
+         The pollers (bell, message badge, thread) ask the month's budget how often they
+         may run: the answer stretches as the allowance fills, and reaches zero in
+         survival, where a badge is not worth the rest of the month. */
+      var gap = p.every;
+      try {
+        if (window.SCBudget && window.SCBudget.pollMs) {
+          var eff = window.SCBudget.pollMs(k, p.every);
+          if (!eff) { p.due = now + 3600000; continue; }
+          gap = eff;
+        }
+      } catch (_) { }
       Promise.resolve()
         .then(p.fn)
         .catch(function (e) { if (!transient(e)) note('poll:' + k); })
@@ -586,6 +597,65 @@ window.SCNet = (function () {
     }
   } catch (_) {}
 
+  /* --------------------------------------------------------------------------
+     ROUND 97 — A REQUEST THAT NEVER ANSWERS IS THE BUG THE SCHOOL KEEPS SEEING.
+     --------------------------------------------------------------------------
+     Twenty of the last thirty reports say the same thing in different words:
+     "the process is endless and nothing happened". They are not slow school
+     databases; they are requests that never come back. A phone on one bar of
+     signal opens a connection, the carrier drops it silently, and the promise
+     stays pending for ever: the spinner turns, the clock climbs, and no code of
+     ours ever runs again. Every long operation in the app is a chain of such
+     requests, which is why EVERY long button looked frozen at once.
+
+     So the fetch itself gets a deadline. One wrapper, installed once, for every
+     page — including between the browser and Supabase:
+       * 30 s while online, 12 s while the browser reports offline (it is a lost
+         connection, not a slow database);
+       * a caller's own signal is never overridden;
+       * the abort surfaces as a normal rejected promise, so the stage that was
+         waiting reports "did not answer in 30s" and the run finishes with a
+         report instead of a spinning dialog.
+     -------------------------------------------------------------------------- */
+  function installFetchGuard() {
+    if (typeof window === 'undefined' || typeof window.fetch !== 'function') return false;
+    if (window.fetch.__scGuard) return true;
+    var original = window.fetch.bind(window);
+    var guarded = function (input, init) {
+      init = init || {};
+      if (init.signal) return original(input, init);          // the caller owns this one
+      var ms = (state.online === false) ? 12000 : 30000;
+      /* a deployment (or a suite) may raise or lower the deadline; nothing else reads it */
+      var want = Number(window.SC_FETCH_TIMEOUT_MS);
+      if (isFinite(want) && want >= 200) ms = want;
+      var ctrl = null, timer = null;
+      try {
+        if (typeof AbortController !== 'undefined') {
+          ctrl = new AbortController();
+          timer = setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, ms);
+        }
+      } catch (_) { ctrl = null; }
+      var opts = {};
+      for (var k in init) if (Object.prototype.hasOwnProperty.call(init, k)) opts[k] = init[k];
+      if (ctrl) opts.signal = ctrl.signal;
+      var clear = function () { if (timer) { clearTimeout(timer); timer = null; } };
+      return original(input, opts).then(function (r) { clear(); return r; },
+        function (e) {
+          clear();
+          if (e && (e.name === 'AbortError' || e.code === 20)) {
+            var err = new Error('The database did not answer within ' + Math.round(ms / 1000) + 's — the request was cut off so the page could tell you.');
+            err.name = 'SCTimeout';
+            err.scTimeout = true;
+            throw err;
+          }
+          throw e;
+        });
+    };
+    guarded.__scGuard = true;
+    try { window.fetch = guarded; } catch (_) { return false; }
+    return true;
+  }
+
   /* ------------------------------------------------------------- boot wiring */
 
   function boot() {
@@ -608,6 +678,7 @@ window.SCNet = (function () {
       startClock();
     } catch (_) {}
     state.online = (typeof navigator === 'undefined') ? true : navigator.onLine !== false;
+    installFetchGuard();
   }
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -644,6 +715,9 @@ window.SCNet = (function () {
        scheduler must be provable, not merely plausible */
     _tick: tick,
     _visible: visible,
+    /* the deadline every request now carries — exposed so a suite can prove it */
+    fetchGuard: installFetchGuard,
+    requestTimeoutMs: function () { return (state.online === false) ? 12000 : 30000; },
     /* the app shell calls this once, after supabase is created */
     attach: function (sb) {
       if (!sb || sb.__scnet) return sb;

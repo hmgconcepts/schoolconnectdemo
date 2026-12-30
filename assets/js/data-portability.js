@@ -26,7 +26,11 @@ const DataPortability={
 
   esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');},
   download(name,content,type='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);},
-  async fetchAll(table,filter){if(!this.sb)throw Error('Database not configured');const rows=[];for(let from=0;;from+=1000){let q=this.sb.from(table).select('*').range(from,from+999);if(filter&&filter.column)q=q.eq(filter.column,filter.value);const r=await q;if(r.error)throw r.error;rows.push(...(r.data||[]));if(!r.data||r.data.length<1000)break;if(from>=199000)throw Error('Safety stop: '+table+' exceeds 200,000 rows; export it in date ranges.');}return rows;},
+  /* ROUND 89 (item 4) — READ IN PAGES, AND SAY SO ON EVERY PAGE.
+     `onPage(table, rowsSoFar)` is called after each page, so a caller can show real
+     progress instead of a number that never moves while a big table is read. */
+  async fetchAll(table,filter,onPage){if(!this.sb)throw Error('Database not configured');const rows=[];for(let from=0;;from+=1000){let q=this.sb.from(table).select('*').range(from,from+999);if(filter&&filter.column)q=q.eq(filter.column,filter.value);const r=await q;if(r.error)throw r.error;rows.push(...(r.data||[]));if(onPage){try{onPage(table,rows.length,!!(r.data&&r.data.length===1000));}catch(_){}}
+      if(!r.data||r.data.length<1000)break;if(from>=199000)throw Error('Safety stop: '+table+' exceeds 200,000 rows; export it in date ranges.');}return rows;},
   /* V6.0 tamper-evident archives: every exported envelope is sealed with a
      SHA-256 checksum of its table payload; imports verify the seal so a school
      can PROVE a backup was not corrupted or altered in Drive/email/USB transit. */
@@ -36,7 +40,37 @@ const DataPortability={
   envelope(tables,meta={}){return{format:this.VERSION,created_at:new Date().toISOString(),school:(window.SCHOOL&&window.SCHOOL.name)||'',source_url:location.href,meta,tables};},
   async exportTable(table,filter){const rows=await this.fetchAll(table,filter),env=await this.seal(this.envelope({[table]:rows},{kind:'table',table,filter:filter||null,row_count:rows.length}));this.download(table+'-portable-'+scDay(new Date())+'.json',JSON.stringify(env,null,2));return rows.length;},
   /* V5.9: collectFull() builds the full portable envelope WITHOUT downloading — shared by exportFull (local file) and DriveSync (Google Drive upload). */
-  async collectFull(selected){const names=(selected&&selected.length?selected:this.TABLES),tables={},errors={};let done=0;for(const t of names){try{tables[t]=await this.fetchAll(t);}catch(e){errors[t]=e.message||String(e);tables[t]=[];}done++;if(typeof toast==='function'&&done%10===0)toast('Archive progress: '+done+'/'+names.length,'info',1200);}const count=Object.values(tables).reduce((a,r)=>a+r.length,0);return await this.seal(this.envelope(tables,{kind:'full',table_count:names.length,row_count:count,errors}));},
+  /* ==================================================================
+     ROUND 89 (item 4) — “STAGE: FOLDER · 5%” SAT THERE WHILE THE SCHOOL WAS READ.
+     ------------------------------------------------------------------
+     This function took ONE argument. The caller in drive-sync.js has always passed
+     a progress callback as the second — it was silently dropped, so the bar froze at
+     5% (the last event was “backup folder ready”) for the whole collection, which on
+     a real school is the longest part of the backup. And a toast fired only every
+     tenth table, so the screen had nothing to show at all while “students” or
+     “report_scores” were being read page by page.
+
+     Now: the callback fires BEFORE each table is read (with its name), after every
+     page of that table (with the running row count), and after it finishes — so the
+     figure on screen is the table being read and the rows already in hand, and it
+     never looks stuck.
+     ================================================================== */
+  async collectFull(selected,onProgress){
+    const names=(selected&&selected.length?selected:this.TABLES),tables={},errors={};
+    const say=(i,n,t,rows,phase)=>{ if(typeof onProgress!=='function')return; try{onProgress(i,n,t,rows||0,phase||'read');}catch(_){} };
+    let done=0;
+    for(let i=0;i<names.length;i++){
+      const t=names[i];
+      say(i,names.length,t,0,'start');
+      try{tables[t]=await this.fetchAll(t,null,(tb,n)=>say(i,names.length,tb,n,'page'));}
+      catch(e){errors[t]=e.message||String(e);tables[t]=[];}
+      done++;
+      say(i+1,names.length,t,(tables[t]||[]).length,'done');
+      if(typeof toast==='function'&&done%10===0)toast('Archive progress: '+done+'/'+names.length,'info',1200);
+    }
+    const count=Object.values(tables).reduce((a,r)=>a+r.length,0);
+    return await this.seal(this.envelope(tables,{kind:'full',table_count:names.length,row_count:count,errors}));
+  },
   async exportFull(selected){const env=await this.collectFull(selected);this.download('school-connect-portable-'+scDay(new Date())+'.json',JSON.stringify(env,null,2));return env;},
   csvEscape(v){if(v==null)return '';const s=typeof v==='object'?JSON.stringify(v):String(v);return '"'+s.replace(/"/g,'""')+'"';},
   async exportCSV(table,filter){const rows=await this.fetchAll(table,filter);if(!rows.length)throw Error('Nothing to export');const keys=[...new Set(rows.flatMap(Object.keys))],csv=[keys.map(k=>this.csvEscape(k)).join(',')].concat(rows.map(r=>keys.map(k=>this.csvEscape(r[k])).join(','))).join('\n');this.download(table+'-'+scDay(new Date())+'.csv',csv,'text/csv;charset=utf-8');return rows.length;},
