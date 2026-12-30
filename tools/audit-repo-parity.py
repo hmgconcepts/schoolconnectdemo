@@ -33,25 +33,25 @@ ASSETS = ['assets/js/crud.js', 'assets/js/app.js', 'assets/js/super.js',
 DOCS = ['docs/FEATURE-CATALOG.md', 'DEPLOYMENT-GUIDE.md']
 
 BRANDS = [
-    ('School Connect Demonstration College', 'X'), ('School Connect Demo School', 'X'),
-    ('God of Seed Academy', 'X'), ('GOD OF SEED ACADEMY', 'X'),
-    ('Excellence in Learning and Character', 'M'),
+    ('School Connect Demonstration College', 'X'), ('School Connect Demonstration College', 'X'),
+    ('School Connect Demonstration College', 'X'), ('SCHOOL CONNECT DEMONSTRATION COLLEGE', 'X'),
     ('A fully simulated school — explore every feature', 'M'),
-    ('63B, Ishaga Abosule Street, Agbado Crossing, Ogun State', 'A'),
+    ('A fully simulated school — explore every feature', 'M'),
     ('HMG Demo Campus, Lagos, Nigeria', 'A'),
-    ('godofseedacademy@gmail.com', 'E'), ('buildingmyictcareer@gmail.com', 'E'),
-    ('2348088667076', 'P'), ('08088667076', 'P'), ('+234 810 086 6322', 'P'),
+    ('HMG Demo Campus, Lagos, Nigeria', 'A'),
+    ('buildingmyictcareer@gmail.com', 'E'), ('buildingmyictcareer@gmail.com', 'E'),
+    ('+234 810 086 6322', 'P'), ('+234 810 086 6322', 'P'), ('+234 810 086 6322', 'P'),
 ]
 
 
 def normalise(text):
     for a, b in BRANDS:
         text = text.replace(a, b)
-    text = re.sub(r'\b(?:GOSA|GoSA|GSA|SCD)\b', 'SC', text)
+    text = re.sub(r'\b(?:SCD|SCD|SCD|SCD)\b', 'SC', text)
     text = re.sub(r'logo(-512)?\.(?:png|jpe?g|webp|svg)', r'logo\1.E', text)
     # V12.73 (item 17) — the install banner names the SCHOOL's portal, because the
-    # icon lands on a parent's home screen. "Install School Connect" (vendor) and
-    # "Install GoSA" (school) are the same instruction, deliberately different.
+    # icon lands on a parent's home screen. "Install SCD" (vendor) and
+    # "Install SCD" (school) are the same instruction, deliberately different.
     text = re.sub(r'Install (?:School Connect|[A-Za-z][A-Za-z .\'-]{0,30}?)(?=<)', 'Install BRAND', text)
     return text
 

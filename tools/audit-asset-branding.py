@@ -11,7 +11,7 @@ portal."
 That was exactly right, and it was worse than it looked:
 
   gosaportal/assets/img/logo-512.jpg was byte-identical to the demo site's copy
-  — a generic "graduation cap" app icon — while the real God of Seed Academy
+  — a generic "graduation cap" app icon — while the real School Connect Demonstration College
   crest lived only in logo.png. 105 pages used logo-512.jpg as the school's own
   logo (a page-header <img>), and another set used it as the favicon and the
   og:image. So the client's portal displayed the DEMO's logo on every page, and

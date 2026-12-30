@@ -3,7 +3,7 @@
 
 WHY THIS EXISTS
 ---------------
-V12.73 item 16/17: the God of Seed Academy sidebar and install banner showed the
+V12.73 item 16/17: the School Connect Demonstration College sidebar and install banner showed the
 crest inside a BLACK SQUARE. The cause was not styling — it was the file.
 
   assets/img/logo-512.jpg is a JPEG. JPEG has no alpha channel.
