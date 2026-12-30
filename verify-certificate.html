@@ -8,16 +8,16 @@
 <meta name="description" content="School Connect Demonstration College — Verify Certificate. Comprehensive school management platform.">
 <meta name="keywords" content="School Connect Demonstration College, school management, SCD, HMG Concepts">
 <meta name="theme-color" content="#0506ae">
-<link rel="icon" type="image/png" href="assets/img/logo-512.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-512.png">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="assets/img/logo-512.jpg">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
 <meta property="og:title" content="Verify Certificate • School Connect Demonstration College">
 <meta property="og:description" content="School Connect Demonstration College — Free school management by HMG Concepts">
-<meta property="og:image" content="assets/img/logo-512.jpg">
+<meta property="og:image" content="assets/img/logo-512.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/css/style.css">
@@ -131,8 +131,15 @@ body:not([data-role-ready="1"]) .app-nav a[data-role-allow]{visibility:visible!i
   </div>
 </div>
 <script src="assets/vendor/supabase-js-2.58.0.js"></script>
+<script src="assets/js/fetch-all.js"></script>
 <script src="assets/js/net-resilience.js"></script>
 <script src="assets/js/config.js"></script>
+<script src="assets/js/db-setup.js"></script>
+<script src="assets/js/brand.js"></script>
+<script src="assets/js/safe-write.js"></script>
+  <script src="assets/js/data-plane.js"></script>
+  <script src="assets/js/data-budget.js"></script>
+  <script src="assets/js/net-guard.js"></script>
 <script src="assets/js/license.js"></script>
 <script src="assets/js/demo.js"></script>
 <script>
@@ -143,4 +150,27 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt
 window.VC = VC;
 </script><script src="assets/js/theme-manager.js"></script>
 <script src="assets/js/legibility.js"></script>
+<script>
+/* ROUND 93 (items 14 / 26) — this page carries a modal shell but never defined
+   closeModal(), so the ✕ (and the backdrop) threw "closeModal is not defined".
+   A public page cannot depend on the admin bundle for the one function it calls. */
+(function(){
+  if (typeof window.closeModal === 'function') return;
+  window.closeModal = function(id){
+    var back = document.getElementById(id || 'modal-backdrop');
+    if (back) { back.classList.remove('show'); back.style.display = 'none'; }
+    document.body.style.overflow = '';
+  };
+  if (typeof window.openModal !== 'function') {
+    window.openModal = function(title, html, footer){
+      var back = document.getElementById('modal-backdrop');
+      if (!back) return;
+      var t = back.querySelector('.modal-title, #modal-title'); if (t) t.textContent = title || '';
+      var b = back.querySelector('.modal-body, #modal-body'); if (b) b.innerHTML = html || '';
+      var f = back.querySelector('.modal-footer, #modal-footer'); if (f && footer) f.innerHTML = footer;
+      back.classList.add('show'); back.style.display = 'flex';
+    };
+  }
+})();
+</script>
 </body></html>
