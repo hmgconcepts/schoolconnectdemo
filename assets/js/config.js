@@ -45,7 +45,7 @@ window.SC.slugify = function (s) {
    Supabase URL and anon key before going live; the anon key is public by design
    and is protected by RLS, never by secrecy. */
 const SUPABASE_URL = "https://qbjoyytchrgfhacjauts.supabase.co";
-const SUPABASE_ANON_KEY = "sb-anon-key-scdemo-configure-me";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFiam95eXRjaHJnZmhhY2phdXRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ3OTI3NDMsImV4cCI6MjEwMDM2ODc0M30.Kvf34SHb05JP7MRhXcvF1PathTSCvHQA-8Gst5OFwio";
 
 // Always expose a safe global so offline/demo pages never throw ReferenceError.
 window.sb = null;
